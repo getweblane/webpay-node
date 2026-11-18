@@ -1,6 +1,6 @@
 {
   "name": "@weblane/webpay-node",
-  "version": "1.0.0-beta.0",
+  "version": "1.0.0-beta.1",
   "description": "The webpay Node SDK: the webpay API from Node, Bun, Deno and edge runtimes.",
   "license": "MIT",
   "repository": {

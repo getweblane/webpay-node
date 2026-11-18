@@ -2,7 +2,15 @@
 
 The webpay Node SDK follows semver. Each release pins one API version (`Webpay.API_VERSION`): an additive API change is a minor release, a new pinned API version a major one.
 
+## 1.0.0-beta.1 (2026-11-18)
+
+Pinned API version: `2026-10-15`.
+
+The first published release. Identical in content to 1.0.0-beta.0, which was tagged on the mirror but never published: GitHub ran no workflow for the push that created the mirror's first commit together with its release workflow.
+
 ## 1.0.0-beta.0 (2026-11-17)
+
+Tagged on the mirror, never published (see 1.0.0-beta.1).
 
 Pinned API version: `2026-10-15`.
 

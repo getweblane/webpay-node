@@ -11,6 +11,6 @@
     "start": "node server.ts"
   },
   "dependencies": {
-    "@weblane/webpay-node": "1.0.0-beta.0"
+    "@weblane/webpay-node": "1.0.0-beta.1"
   }
 }
