@@ -1,0 +1,486 @@
+[
+  {
+    "name": "checkout session created",
+    "sdkMethod": "checkout.sessions.create",
+    "request": {
+      "method": "POST",
+      "path": "/v1/checkout/sessions"
+    },
+    "answer": {
+      "status": 201,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "webpay-version": "2026-10-15",
+        "request-id": "req_recorded"
+      },
+      "body": {
+        "id": "cs_5gV7UNduNEvNaWcggE5aGP",
+        "object": "checkout_session",
+        "merchantId": "mer_5OgSu4k5h13XtO2QOv1rAn",
+        "status": "open",
+        "paymentStatus": "unpaid",
+        "mode": "payment",
+        "amount": 10000,
+        "currency": "ILS",
+        "lines": [
+          {
+            "priceId": null,
+            "name": "Course seat",
+            "description": null,
+            "quantity": 1,
+            "unitPrice": 10000,
+            "taxBehavior": "inclusive",
+            "imageUrl": null,
+            "metadata": {}
+          }
+        ],
+        "customerId": null,
+        "paymentId": null,
+        "paymentMethodId": null,
+        "subscriptionId": null,
+        "paymentLinkId": null,
+        "clientReferenceId": null,
+        "name": "Order 1001",
+        "description": "One course seat",
+        "note": null,
+        "captureMethod": "auto",
+        "setupFutureUsage": null,
+        "savedPaymentMethodOptions": {
+          "paymentMethodSave": "disabled",
+          "paymentMethodSaveUsage": "on_session",
+          "paymentMethodRedisplay": "disabled",
+          "allowRedisplayFilters": ["always"],
+          "paymentMethodRedisplayLimit": 3,
+          "paymentMethodRemove": "disabled"
+        },
+        "successUrl": null,
+        "cancelUrl": null,
+        "expiresAt": "2026-11-10T12:17:15.987Z",
+        "url": "https://pay.example.test/checkout/cs_5gV7UNduNEvNaWcggE5aGP#cs_recorded",
+        "clientSecret": "cs_recorded",
+        "metadata": {},
+        "environment": "sandbox",
+        "createdAt": "2026-11-09T12:17:15.987Z"
+      }
+    }
+  },
+  {
+    "name": "checkout session replayed",
+    "sdkMethod": "checkout.sessions.create",
+    "request": {
+      "method": "POST",
+      "path": "/v1/checkout/sessions"
+    },
+    "answer": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "webpay-version": "2026-10-15",
+        "idempotent-replayed": "true",
+        "request-id": "req_recorded"
+      },
+      "body": {
+        "id": "cs_5gV7UNduNEvNaWcggE5aGP",
+        "object": "checkout_session",
+        "merchantId": "mer_5OgSu4k5h13XtO2QOv1rAn",
+        "status": "open",
+        "paymentStatus": "unpaid",
+        "mode": "payment",
+        "amount": 10000,
+        "currency": "ILS",
+        "lines": [
+          {
+            "priceId": null,
+            "name": "Course seat",
+            "description": null,
+            "quantity": 1,
+            "unitPrice": 10000,
+            "taxBehavior": "inclusive",
+            "imageUrl": null,
+            "metadata": {}
+          }
+        ],
+        "customerId": null,
+        "paymentId": null,
+        "paymentMethodId": null,
+        "subscriptionId": null,
+        "paymentLinkId": null,
+        "clientReferenceId": null,
+        "name": "Order 1001",
+        "description": "One course seat",
+        "note": null,
+        "captureMethod": "auto",
+        "setupFutureUsage": null,
+        "savedPaymentMethodOptions": {
+          "paymentMethodSave": "disabled",
+          "paymentMethodSaveUsage": "on_session",
+          "paymentMethodRedisplay": "disabled",
+          "allowRedisplayFilters": ["always"],
+          "paymentMethodRedisplayLimit": 3,
+          "paymentMethodRemove": "disabled"
+        },
+        "successUrl": null,
+        "cancelUrl": null,
+        "expiresAt": "2026-11-10T12:17:15.987Z",
+        "url": "https://pay.example.test/checkout/cs_5gV7UNduNEvNaWcggE5aGP#cs_recorded",
+        "clientSecret": "cs_recorded",
+        "metadata": {},
+        "environment": "sandbox",
+        "createdAt": "2026-11-09T12:17:15.987Z"
+      }
+    }
+  },
+  {
+    "name": "idempotency key reused",
+    "sdkMethod": "checkout.sessions.create",
+    "request": {
+      "method": "POST",
+      "path": "/v1/checkout/sessions"
+    },
+    "answer": {
+      "status": 409,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "webpay-version": "2026-10-15",
+        "webpay-should-retry": "false",
+        "request-id": "req_recorded"
+      },
+      "body": {
+        "error": {
+          "type": "idempotency_error",
+          "code": "idempotency_key_reused",
+          "message": "This Idempotency-Key was already used with a different request.",
+          "requestId": "req_recorded",
+          "docUrl": "https://docs.example.com/docs/errors#idempotency_key_reused"
+        }
+      }
+    }
+  },
+  {
+    "name": "checkout session paid",
+    "sdkMethod": "sandbox.checkoutSessions.simulate",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sandbox/checkout/sessions/cs_5gV7UNduNEvNaWcggE5aGP/simulate"
+    },
+    "answer": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "webpay-version": "2026-10-15",
+        "request-id": "req_recorded"
+      },
+      "body": {
+        "id": "cs_5gV7UNduNEvNaWcggE5aGP",
+        "object": "checkout_session",
+        "merchantId": "mer_5OgSu4k5h13XtO2QOv1rAn",
+        "status": "complete",
+        "paymentStatus": "paid",
+        "mode": "payment",
+        "amount": 10000,
+        "currency": "ILS",
+        "lines": [
+          {
+            "priceId": null,
+            "name": "Course seat",
+            "description": null,
+            "quantity": 1,
+            "unitPrice": 10000,
+            "taxBehavior": "inclusive",
+            "imageUrl": null,
+            "metadata": {}
+          }
+        ],
+        "customerId": "cus_4bPXYpA7NUjPFyMxFEcM34",
+        "paymentId": "pay_5fDT4tDKacnel9D6gnAQgX",
+        "paymentMethodId": null,
+        "subscriptionId": null,
+        "paymentLinkId": null,
+        "clientReferenceId": null,
+        "name": "Order 1001",
+        "description": "One course seat",
+        "note": null,
+        "captureMethod": "auto",
+        "setupFutureUsage": null,
+        "savedPaymentMethodOptions": {
+          "paymentMethodSave": "disabled",
+          "paymentMethodSaveUsage": "on_session",
+          "paymentMethodRedisplay": "disabled",
+          "allowRedisplayFilters": ["always"],
+          "paymentMethodRedisplayLimit": 3,
+          "paymentMethodRemove": "disabled"
+        },
+        "successUrl": null,
+        "cancelUrl": null,
+        "expiresAt": "2026-11-10T12:17:15.987Z",
+        "url": null,
+        "clientSecret": null,
+        "metadata": {},
+        "environment": "sandbox",
+        "createdAt": "2026-11-09T12:17:15.987Z"
+      }
+    }
+  },
+  {
+    "name": "payments page",
+    "sdkMethod": "payments.list",
+    "request": {
+      "method": "GET",
+      "path": "/v1/payments?limit=1"
+    },
+    "answer": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "webpay-version": "2026-10-15",
+        "request-id": "req_recorded"
+      },
+      "body": {
+        "object": "list",
+        "data": [
+          {
+            "id": "pay_5fDT4tDKacnel9D6gnAQgX",
+            "object": "payment",
+            "merchantId": "mer_5OgSu4k5h13XtO2QOv1rAn",
+            "customerId": "cus_4bPXYpA7NUjPFyMxFEcM34",
+            "subscriptionId": null,
+            "invoiceId": null,
+            "checkoutSessionId": "cs_5gV7UNduNEvNaWcggE5aGP",
+            "paymentMethodId": null,
+            "kind": "hosted",
+            "status": "completed",
+            "cancellationReason": null,
+            "amount": 10000,
+            "amountAuthorized": 10000,
+            "amountCaptured": 10000,
+            "amountRefunded": 0,
+            "currency": "ILS",
+            "name": "Order 1001",
+            "description": "One course seat",
+            "note": null,
+            "captureMethod": "auto",
+            "items": [
+              {
+                "id": "li_1fTYp4aubIAZsHR5rJ7b4Y",
+                "object": "payment_item",
+                "priceId": null,
+                "name": "Course seat",
+                "description": null,
+                "quantity": 1,
+                "unitPrice": 10000,
+                "taxBehavior": "inclusive",
+                "imageUrl": null,
+                "metadata": {}
+              }
+            ],
+            "lastPaymentError": null,
+            "taxDocumentIds": ["doc_5JyqDOCrJncgFOPGXVKyzt"],
+            "metadata": {},
+            "environment": "sandbox",
+            "createdAt": "2026-11-09T12:17:16.123Z",
+            "updatedAt": "2026-11-09T12:17:16.123Z"
+          }
+        ],
+        "hasMore": false,
+        "url": "/v1/payments"
+      }
+    }
+  },
+  {
+    "name": "refund created",
+    "sdkMethod": "refunds.create",
+    "request": {
+      "method": "POST",
+      "path": "/v1/refunds"
+    },
+    "answer": {
+      "status": 201,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "webpay-version": "2026-10-15",
+        "request-id": "req_recorded"
+      },
+      "body": {
+        "id": "re_1i6DObXTeu3koa9ieK2b4l",
+        "object": "refund",
+        "paymentId": "pay_5fDT4tDKacnel9D6gnAQgX",
+        "merchantId": "mer_5OgSu4k5h13XtO2QOv1rAn",
+        "amount": 10000,
+        "currency": "ILS",
+        "status": "succeeded",
+        "reason": null,
+        "failureCode": null,
+        "creditNoteId": "doc_4fuhUKO7C8qg24QGIVXTeQ",
+        "metadata": {},
+        "environment": "sandbox",
+        "createdAt": "2026-11-09T12:17:16.491Z"
+      }
+    }
+  },
+  {
+    "name": "events page",
+    "sdkMethod": "events.list",
+    "request": {
+      "method": "GET",
+      "path": "/v1/events?limit=2"
+    },
+    "answer": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "webpay-version": "2026-10-15",
+        "request-id": "req_recorded"
+      },
+      "body": {
+        "object": "list",
+        "data": [
+          {
+            "id": "evt_45Sl92uru0Jx4hDfOQLMtH",
+            "object": "event",
+            "type": "payment.refunded",
+            "apiVersion": "2026-10-15",
+            "environment": "sandbox",
+            "merchantId": "mer_5OgSu4k5h13XtO2QOv1rAn",
+            "data": {
+              "kind": "hosted",
+              "items": [
+                {
+                  "id": "li_1fTYp4aubIAZsHR5rJ7b4Y",
+                  "name": "Course seat",
+                  "price": null,
+                  "currency": "ILS",
+                  "imageUrl": null,
+                  "metadata": {},
+                  "quantity": 1,
+                  "unitPrice": 10000,
+                  "description": null,
+                  "taxBehavior": "inclusive"
+                }
+              ],
+              "amount": 10000,
+              "refund": {
+                "id": "re_1i6DObXTeu3koa9ieK2b4l",
+                "final": true,
+                "amount": 10000,
+                "paymentStatus": "refunded",
+                "creditDocumentIds": [
+                  "doc_4fuhUKO7C8qg24QGIVXTeQ",
+                  "doc_7bYEa7o3Mr4BMCIS2Rnmsl"
+                ],
+                "cumulativeRefunded": 10000
+              },
+              "currency": "ILS",
+              "metadata": {},
+              "invoiceId": null,
+              "paymentId": "pay_5fDT4tDKacnel9D6gnAQgX",
+              "customerId": "cus_4bPXYpA7NUjPFyMxFEcM34",
+              "occurredAt": "2026-11-09T12:17:16.729Z",
+              "checkoutSessionId": "cs_5gV7UNduNEvNaWcggE5aGP"
+            },
+            "createdAt": "2026-11-09T12:17:16.728Z"
+          },
+          {
+            "id": "evt_2E6lh3hgSkZL44DYhZEFDA",
+            "object": "event",
+            "type": "tax_document.credited",
+            "apiVersion": "2026-10-15",
+            "environment": "sandbox",
+            "merchantId": "mer_5OgSu4k5h13XtO2QOv1rAn",
+            "data": {
+              "reason": null,
+              "paymentId": "pay_5fDT4tDKacnel9D6gnAQgX",
+              "documentId": "doc_5JyqDOCrJncgFOPGXVKyzt",
+              "documentType": "code_320",
+              "subscriptionId": null,
+              "relatedDocumentId": null,
+              "producedDocumentIds": [
+                "doc_4fuhUKO7C8qg24QGIVXTeQ",
+                "doc_7bYEa7o3Mr4BMCIS2Rnmsl"
+              ]
+            },
+            "createdAt": "2026-11-09T12:17:16.573Z"
+          }
+        ],
+        "hasMore": true,
+        "url": "/v1/events"
+      }
+    }
+  },
+  {
+    "name": "payment missing",
+    "sdkMethod": "payments.retrieve",
+    "request": {
+      "method": "GET",
+      "path": "/v1/payments/pay_3Yv20NCBdNER4GzZFqVJ32"
+    },
+    "answer": {
+      "status": 404,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "webpay-version": "2026-10-15",
+        "request-id": "req_recorded"
+      },
+      "body": {
+        "error": {
+          "type": "invalid_request_error",
+          "code": "resource_missing",
+          "message": "No such payment.",
+          "param": "id",
+          "requestId": "req_recorded",
+          "docUrl": "https://docs.example.com/docs/errors#resource_missing"
+        }
+      }
+    }
+  },
+  {
+    "name": "api key invalid",
+    "sdkMethod": "payments.list",
+    "request": {
+      "method": "GET",
+      "path": "/v1/payments"
+    },
+    "answer": {
+      "status": 401,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "webpay-version": "2026-10-15",
+        "request-id": "req_recorded"
+      },
+      "body": {
+        "error": {
+          "type": "authentication_error",
+          "code": "api_key_invalid",
+          "message": "Invalid API key. Authenticate with Authorization: Bearer <your API key>.",
+          "requestId": "req_recorded",
+          "docUrl": "https://docs.example.com/docs/errors#api_key_invalid"
+        }
+      }
+    }
+  },
+  {
+    "name": "permission denied",
+    "sdkMethod": "payments.list",
+    "request": {
+      "method": "GET",
+      "path": "/v1/payments"
+    },
+    "answer": {
+      "status": 403,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "webpay-version": "2026-10-15",
+        "request-id": "req_recorded"
+      },
+      "body": {
+        "error": {
+          "type": "permission_error",
+          "code": "permission_denied",
+          "message": "This API key does not have the payments:read permission.",
+          "requiredPermission": "payments:read",
+          "requestId": "req_recorded",
+          "docUrl": "https://docs.example.com/docs/errors#permission_denied"
+        }
+      }
+    }
+  }
+]

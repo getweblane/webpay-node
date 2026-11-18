@@ -1,0 +1,16 @@
+{
+  "name": "webpay-platform-courses",
+  "private": true,
+  "description": "A courses platform on webpay: each course pays its own instructor's business.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node server.ts"
+  },
+  "dependencies": {
+    "@weblane/webpay-node": "1.0.0-beta.0"
+  }
+}

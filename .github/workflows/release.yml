@@ -1,0 +1,128 @@
+name: Release
+
+# Publishes the tag the owner pushed. `verify` builds, tests, scans and packs
+# once, with no publishing rights. `publish` waits for the owner's approval in
+# the npm-publish environment, then publishes that same tarball, checked
+# against its digest, without building anything: only that job can ask npm for
+# a short-lived credential (trusted publishing: no token is stored anywhere).
+# This file's name and the environment's are part of the package's trusted
+# publisher configuration on npm.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    # GitHub-hosted: npm's provenance does not accept a self-hosted runner.
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      digest: ${{ steps.pack.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: The tag is package.json's version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./package.json').version")"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json's version $version."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Install
+        run: npm ci --ignore-scripts
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      # The suite builds the package and smoke-tests what it built, the dist
+      # the next step packs.
+      - name: Build and test
+        run: npm test
+
+      - name: Pack and scan
+        id: pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm pack --pack-destination . --silent
+          mv ./*.tgz package.tgz
+          tar -tzf package.tgz
+          node .github/scripts/release-checks.mjs scan-tarball package.tgz
+          echo "digest=$(sha256sum package.tgz | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package
+          path: package.tgz
+          if-no-files-found: error
+          # Longer than an environment can wait for its approval (30 days).
+          retention-days: 40
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-24.04
+    environment: npm-publish
+    # `queue: max` keeps every waiting release: the default keeps one, and
+    # cancels the rest.
+    concurrency:
+      group: publish
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      # For the checks script: nothing of the tag is built or installed here.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      # Trusted publishing needs npm 11.5.1 or later; Node's bundled npm is
+      # not pinned.
+      - name: Pin npm
+        run: npm install --global --ignore-scripts npm@11.21.1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+
+      - name: The tarball is the one verified
+        shell: bash
+        env:
+          DIGEST: ${{ needs.verify.outputs.digest }}
+        run: |
+          set -euo pipefail
+          [ -n "$DIGEST" ]
+          echo "$DIGEST  package.tgz" | sha256sum --check --strict
+
+      # Reads npm's dist-tags now, after the approval: a release that has
+      # waited behind a newer one is refused rather than moving a tag back.
+      - name: Publish
+        shell: bash
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          set -euo pipefail
+          tags="$(npm view @weblane/webpay-node dist-tags --json)"
+          dist_tag="$(node .github/scripts/release-checks.mjs dist-tag "$VERSION" "$tags")"
+          npm publish package.tgz --provenance --access public --tag "$dist_tag"

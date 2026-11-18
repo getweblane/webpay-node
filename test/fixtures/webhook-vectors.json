@@ -1,0 +1,152 @@
+{
+  "now": 1800000000,
+  "vectors": [
+    {
+      "name": "valid",
+      "body": "{\"id\":\"evt_0000000000000000000001\",\"object\":\"event\",\"type\":\"payment.completed\", \"data\":{\"name\":\"\\u05d3\\u05e0\\u05d4\",\"amount\":1.0}}",
+      "header": "t=1800000000,v1=993b8bb398a584f200988aeca8337a2ab74ffd20c1f00858356f9e45f524b664",
+      "secret": "whsec_vector-current-secret",
+      "expect": "ok"
+    },
+    {
+      "name": "rotation pair, verified with the current secret",
+      "body": "{\"id\":\"evt_0000000000000000000001\",\"object\":\"event\",\"type\":\"payment.completed\", \"data\":{\"name\":\"\\u05d3\\u05e0\\u05d4\",\"amount\":1.0}}",
+      "header": "t=1800000000,v1=993b8bb398a584f200988aeca8337a2ab74ffd20c1f00858356f9e45f524b664,v1=0e05b1a87f8ea6e6e8c0125cf4e54bb09843a82e71938fccae72f42fb2fdc127",
+      "secret": "whsec_vector-current-secret",
+      "expect": "ok"
+    },
+    {
+      "name": "rotation pair, verified with the previous secret (the second v1)",
+      "body": "{\"id\":\"evt_0000000000000000000001\",\"object\":\"event\",\"type\":\"payment.completed\", \"data\":{\"name\":\"\\u05d3\\u05e0\\u05d4\",\"amount\":1.0}}",
+      "header": "t=1800000000,v1=993b8bb398a584f200988aeca8337a2ab74ffd20c1f00858356f9e45f524b664,v1=0e05b1a87f8ea6e6e8c0125cf4e54bb09843a82e71938fccae72f42fb2fdc127",
+      "secret": "whsec_vector-previous-secret",
+      "expect": "ok"
+    },
+    {
+      "name": "t 300 s in the past",
+      "body": "{\"id\":\"evt_0000000000000000000001\",\"object\":\"event\",\"type\":\"payment.completed\", \"data\":{\"name\":\"\\u05d3\\u05e0\\u05d4\",\"amount\":1.0}}",
+      "header": "t=1799999700,v1=1cd0c0f979f5db6f31cd566d1913b844768ec64e249038cb0c11d685976c59f9",
+      "secret": "whsec_vector-current-secret",
+      "expect": "ok"
+    },
+    {
+      "name": "t 300 s in the future",
+      "body": "{\"id\":\"evt_0000000000000000000001\",\"object\":\"event\",\"type\":\"payment.completed\", \"data\":{\"name\":\"\\u05d3\\u05e0\\u05d4\",\"amount\":1.0}}",
+      "header": "t=1800000300,v1=55038c4ada9d35e956e88e33d997d01e3e75ca7e891865329c451d18ffa845b1",
+      "secret": "whsec_vector-current-secret",
+      "expect": "ok"
+    },
+    {
+      "name": "t 301 s in the past",
+      "body": "{\"id\":\"evt_0000000000000000000001\",\"object\":\"event\",\"type\":\"payment.completed\", \"data\":{\"name\":\"\\u05d3\\u05e0\\u05d4\",\"amount\":1.0}}",
+      "header": "t=1799999699,v1=55738261ef7bf3149d655bb7d1ff21ba489e41d861bb5df01d715de648b5e160",
+      "secret": "whsec_vector-current-secret",
+      "expect": "timestamp_outside_tolerance"
+    },
+    {
+      "name": "t 301 s in the future",
+      "body": "{\"id\":\"evt_0000000000000000000001\",\"object\":\"event\",\"type\":\"payment.completed\", \"data\":{\"name\":\"\\u05d3\\u05e0\\u05d4\",\"amount\":1.0}}",
+      "header": "t=1800000301,v1=efa39e969efafd4e436ae7381602781d8ccd8997e2426473b89513ea6f7bdb35",
+      "secret": "whsec_vector-current-secret",
+      "expect": "timestamp_outside_tolerance"
+    },
+    {
+      "name": "a duplicate t",
+      "body": "{\"id\":\"evt_0000000000000000000001\",\"object\":\"event\",\"type\":\"payment.completed\", \"data\":{\"name\":\"\\u05d3\\u05e0\\u05d4\",\"amount\":1.0}}",
+      "header": "t=1800000000,t=1800000000,v1=993b8bb398a584f200988aeca8337a2ab74ffd20c1f00858356f9e45f524b664",
+      "secret": "whsec_vector-current-secret",
+      "expect": "header_malformed"
+    },
+    {
+      "name": "no t",
+      "body": "{\"id\":\"evt_0000000000000000000001\",\"object\":\"event\",\"type\":\"payment.completed\", \"data\":{\"name\":\"\\u05d3\\u05e0\\u05d4\",\"amount\":1.0}}",
+      "header": "v1=993b8bb398a584f200988aeca8337a2ab74ffd20c1f00858356f9e45f524b664",
+      "secret": "whsec_vector-current-secret",
+      "expect": "header_malformed"
+    },
+    {
+      "name": "a t with a leading zero",
+      "body": "{\"id\":\"evt_0000000000000000000001\",\"object\":\"event\",\"type\":\"payment.completed\", \"data\":{\"name\":\"\\u05d3\\u05e0\\u05d4\",\"amount\":1.0}}",
+      "header": "t=01800000000,v1=993b8bb398a584f200988aeca8337a2ab74ffd20c1f00858356f9e45f524b664",
+      "secret": "whsec_vector-current-secret",
+      "expect": "header_malformed"
+    },
+    {
+      "name": "a malformed v1 (upper-case hex)",
+      "body": "{\"id\":\"evt_0000000000000000000001\",\"object\":\"event\",\"type\":\"payment.completed\", \"data\":{\"name\":\"\\u05d3\\u05e0\\u05d4\",\"amount\":1.0}}",
+      "header": "t=1800000000,v1=993B8BB398A584F200988AECA8337A2AB74FFD20C1F00858356F9E45F524B664",
+      "secret": "whsec_vector-current-secret",
+      "expect": "header_malformed"
+    },
+    {
+      "name": "a malformed v1 (short)",
+      "body": "{\"id\":\"evt_0000000000000000000001\",\"object\":\"event\",\"type\":\"payment.completed\", \"data\":{\"name\":\"\\u05d3\\u05e0\\u05d4\",\"amount\":1.0}}",
+      "header": "t=1800000000,v1=3b8bb398a584f200988aeca8337a2ab74ffd20c1f00858356f9e45f524b664",
+      "secret": "whsec_vector-current-secret",
+      "expect": "header_malformed"
+    },
+    {
+      "name": "a field of another scheme is ignored",
+      "body": "{\"id\":\"evt_0000000000000000000001\",\"object\":\"event\",\"type\":\"payment.completed\", \"data\":{\"name\":\"\\u05d3\\u05e0\\u05d4\",\"amount\":1.0}}",
+      "header": "t=1800000000,v0=abababababababababababababababababababababababababababababababab,v1=993b8bb398a584f200988aeca8337a2ab74ffd20c1f00858356f9e45f524b664",
+      "secret": "whsec_vector-current-secret",
+      "expect": "ok"
+    },
+    {
+      "name": "another scheme only",
+      "body": "{\"id\":\"evt_0000000000000000000001\",\"object\":\"event\",\"type\":\"payment.completed\", \"data\":{\"name\":\"\\u05d3\\u05e0\\u05d4\",\"amount\":1.0}}",
+      "header": "t=1800000000,v2=993b8bb398a584f200988aeca8337a2ab74ffd20c1f00858356f9e45f524b664",
+      "secret": "whsec_vector-current-secret",
+      "expect": "header_malformed"
+    },
+    {
+      "name": "spaces around the fields",
+      "body": "{\"id\":\"evt_0000000000000000000001\",\"object\":\"event\",\"type\":\"payment.completed\", \"data\":{\"name\":\"\\u05d3\\u05e0\\u05d4\",\"amount\":1.0}}",
+      "header": "t=1800000000, v1=993b8bb398a584f200988aeca8337a2ab74ffd20c1f00858356f9e45f524b664",
+      "secret": "whsec_vector-current-secret",
+      "expect": "ok"
+    },
+    {
+      "name": "a field that is not name=value",
+      "body": "{\"id\":\"evt_0000000000000000000001\",\"object\":\"event\",\"type\":\"payment.completed\", \"data\":{\"name\":\"\\u05d3\\u05e0\\u05d4\",\"amount\":1.0}}",
+      "header": "t=1800000000,v1=993b8bb398a584f200988aeca8337a2ab74ffd20c1f00858356f9e45f524b664,garbage",
+      "secret": "whsec_vector-current-secret",
+      "expect": "header_malformed"
+    },
+    {
+      "name": "the body re-serialized",
+      "body": "{\"id\":\"evt_0000000000000000000001\",\"object\":\"event\",\"type\":\"payment.completed\",\"data\":{\"name\":\"דנה\",\"amount\":1}}",
+      "header": "t=1800000000,v1=993b8bb398a584f200988aeca8337a2ab74ffd20c1f00858356f9e45f524b664",
+      "secret": "whsec_vector-current-secret",
+      "expect": "no_signature_match"
+    },
+    {
+      "name": "a tampered body",
+      "body": "{\"id\":\"evt_0000000000000000000001\",\"object\":\"event\",\"type\":\"payment.completed\", \"data\":{\"name\":\"\\u05d3\\u05e0\\u05d4\",\"amount\":9.0}}",
+      "header": "t=1800000000,v1=993b8bb398a584f200988aeca8337a2ab74ffd20c1f00858356f9e45f524b664",
+      "secret": "whsec_vector-current-secret",
+      "expect": "no_signature_match"
+    },
+    {
+      "name": "another secret",
+      "body": "{\"id\":\"evt_0000000000000000000001\",\"object\":\"event\",\"type\":\"payment.completed\", \"data\":{\"name\":\"\\u05d3\\u05e0\\u05d4\",\"amount\":1.0}}",
+      "header": "t=1800000000,v1=993b8bb398a584f200988aeca8337a2ab74ffd20c1f00858356f9e45f524b664",
+      "secret": "whsec_vector-other-secret",
+      "expect": "no_signature_match"
+    },
+    {
+      "name": "signed for another t",
+      "body": "{\"id\":\"evt_0000000000000000000001\",\"object\":\"event\",\"type\":\"payment.completed\", \"data\":{\"name\":\"\\u05d3\\u05e0\\u05d4\",\"amount\":1.0}}",
+      "header": "t=1800000000,v1=1197ee5b86295e4789240793f8d6a076e076a3b66df004f8fc6d7f6087767718",
+      "secret": "whsec_vector-current-secret",
+      "expect": "no_signature_match"
+    },
+    {
+      "name": "an empty header",
+      "body": "{\"id\":\"evt_0000000000000000000001\",\"object\":\"event\",\"type\":\"payment.completed\", \"data\":{\"name\":\"\\u05d3\\u05e0\\u05d4\",\"amount\":1.0}}",
+      "header": "",
+      "secret": "whsec_vector-current-secret",
+      "expect": "header_missing"
+    }
+  ]
+}
