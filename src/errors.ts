@@ -8,6 +8,15 @@ import type { ErrorCode, ErrorType, Payment } from "./generated/types.ts";
  */
 const ERROR_BRAND = Symbol.for("webpay.error");
 
+/** One path in which a request differs from the first one sent with its
+ *  `Idempotency-Key` (`idempotency_key_reused`). Never a value. */
+export interface IdempotencyDifference {
+  /** In the request's own notation: `items[0].quantity`, `metadata`. */
+  path: string;
+  /** `changed`, `added` or `removed`; new values may be added. */
+  change: "changed" | "added" | "removed" | (string & {});
+}
+
 /** The API's error object (`{ error: { … } }`), as the server sent it. */
 export interface ApiErrorObject {
   type: string;
@@ -19,6 +28,7 @@ export interface ApiErrorObject {
   paymentId?: string;
   payment?: unknown;
   requiredPermission?: string;
+  differences?: IdempotencyDifference[] | null;
   requestId?: string;
   docUrl?: string;
   [field: string]: unknown;
@@ -38,7 +48,10 @@ export interface WebpayErrorInit {
   payment?: Payment;
   requiredPermission?: string;
   requirements?: string[];
+  differences?: IdempotencyDifference[] | null;
   idempotencyKey?: string;
+  retryAfterSeconds?: number;
+  rateLimitedReason?: string;
   raw?: ApiErrorObject;
   cause?: unknown;
 }
@@ -75,10 +88,28 @@ export class WebpayError extends Error {
   /** On `merchant_not_ready`: the readiness keys still due. */
   readonly requirements: string[] | undefined;
   /**
+   * On `idempotency_key_reused`: the paths in which this request differs
+   * from the first one sent with its key (`param` is the first), never a
+   * value; `null` when the API cannot tell, or the key may not read them.
+   * Send the first request again, or a new key for a new intent.
+   */
+  readonly differences: IdempotencyDifference[] | null | undefined;
+  /**
    * The `Idempotency-Key` a POST was sent with. Repeating the call with it
    * is safe: the API replays the outcome, never runs the request twice.
    */
   readonly idempotencyKey: string | undefined;
+  /**
+   * The answer's `retry-after`, in whole seconds (a date is counted from
+   * now): how long to wait before the same request, on a 429.
+   */
+  readonly retryAfterSeconds: number | undefined;
+  /**
+   * The answer's `webpay-rate-limited-reason`: which limit refused it, on a
+   * 429. `card_velocity` (one card's caps on `payments.create`) is never
+   * retried: the next try needs the payer, another card or a later time.
+   */
+  readonly rateLimitedReason: string | undefined;
   /** The server's error object, as it was sent. */
   readonly raw: ApiErrorObject | undefined;
 
@@ -100,7 +131,10 @@ export class WebpayError extends Error {
     this.payment = init.payment;
     this.requiredPermission = init.requiredPermission;
     this.requirements = init.requirements;
+    this.differences = init.differences;
     this.idempotencyKey = init.idempotencyKey;
+    this.retryAfterSeconds = init.retryAfterSeconds;
+    this.rateLimitedReason = init.rateLimitedReason;
     this.raw = init.raw;
     Object.defineProperty(this, ERROR_BRAND, { value: true });
   }
@@ -138,7 +172,9 @@ export type WebhookSignatureReason =
   | "header_missing"
   | "header_malformed"
   | "timestamp_outside_tolerance"
-  | "no_signature_match";
+  | "no_signature_match"
+  /** Verified, but of the other environment than `expectedEnvironment`. */
+  | "environment_mismatch";
 
 /** A webhook delivery whose signature does not verify: answer it 400 and
  *  do not act on it. The message never holds the secret or the body. */
@@ -185,6 +221,22 @@ const optionalPayment = (value: unknown): Payment | undefined =>
     ? (value as Payment)
     : undefined;
 
+/** The error object's `differences`: `null` as sent, a list of its
+ *  well-formed entries, or `undefined` when it has none. */
+function optionalDifferences(
+  value: unknown,
+): IdempotencyDifference[] | null | undefined {
+  if (value === null) return null;
+  if (!Array.isArray(value)) return undefined;
+  return value.filter(
+    (entry): entry is IdempotencyDifference =>
+      typeof entry === "object" &&
+      entry !== null &&
+      typeof (entry as { path?: unknown }).path === "string" &&
+      typeof (entry as { change?: unknown }).change === "string",
+  );
+}
+
 /** The error object of an answer's body, when it has one. */
 export function errorObjectOf(body: unknown): ApiErrorObject | undefined {
   if (typeof body !== "object" || body === null) return undefined;
@@ -212,12 +264,16 @@ export function errorFromAnswer(answer: {
   requestId: string | undefined;
   shouldRetry: boolean | undefined;
   idempotencyKey: string | undefined;
+  retryAfterSeconds?: number;
+  rateLimitedReason?: string;
 }): WebpayError {
   const raw = errorObjectOf(answer.body);
   const common = {
     statusCode: answer.statusCode,
     shouldRetry: answer.shouldRetry,
     idempotencyKey: answer.idempotencyKey,
+    retryAfterSeconds: answer.retryAfterSeconds,
+    rateLimitedReason: answer.rateLimitedReason,
   };
   if (raw === undefined) {
     return new WebpayError({
@@ -244,6 +300,7 @@ export function errorFromAnswer(answer: {
     requirements: Array.isArray(raw.requirements)
       ? raw.requirements.filter((item) => typeof item === "string")
       : undefined,
+    differences: optionalDifferences(raw.differences),
     raw,
   });
 }

@@ -9,6 +9,7 @@ import type {
   WithLastResponse,
 } from "../transport.ts";
 import type {
+  ApiKey,
   BillingPortalSession,
   BillingPortalSessionsCreateParams,
   CheckoutSession,
@@ -63,6 +64,9 @@ import type {
   RefundsCreateParams,
   RefundsListParams,
   SandboxCheckoutSessionsSimulateParams,
+  SandboxNextCharge,
+  SandboxPaymentMethodsClearNextChargeParams,
+  SandboxPaymentMethodsSetNextChargeParams,
   SandboxRenewal,
   SandboxSubscriptionsRenewParams,
   SandboxWebhookEndpointsSendTestEventParams,
@@ -116,7 +120,7 @@ export class CheckoutSessionsResource {
   /**
    * List checkout sessions
    *
-   * Newest first. Filters: `status` (the status now), `paymentLinkId`, `customerId`, `created`. An id of a filter that names nothing in this project and environment is `404 resource_missing`.
+   * Newest first. Filters: `status` (the status now), `paymentLinkId`, `customerId`, `idempotencyKey` (the session a `POST /v1/checkout/sessions` with that key created), `created`. Each session carries `url` and `clientSecret` as a retrieve does. An id of a filter that names nothing in this project and environment is `404 resource_missing`.
    *
    * `GET /v1/checkout/sessions` (permission `checkout_sessions:read`)
    */
@@ -137,7 +141,7 @@ export class CheckoutSessionsResource {
   /**
    * Retrieve a checkout session
    *
-   * The session as it is now; `url` and `clientSecret` while it is open (shown again), `null` after.
+   * The session as it is now; `url` and `clientSecret` while it is open (shown again), `null` after. A restricted key without `checkout_sessions:write` gets both as `null`.
    *
    * `GET /v1/checkout/sessions/{id}` (permission `checkout_sessions:read`)
    */
@@ -239,7 +243,7 @@ export class PaymentsResource {
   /**
    * List payments
    *
-   * Newest first. Filters: `status` (the public status now), `customerId`, `merchantId`, `subscriptionId`, `invoiceId`, `created`. The payments of a payment link are those of its checkout sessions (`GET /v1/checkout/sessions?paymentLinkId=…`). An id of a filter that names nothing in this project and environment is `404 resource_missing`.
+   * Newest first. Filters: `status` (the public status now), `customerId`, `merchantId`, `subscriptionId`, `invoiceId`, `idempotencyKey` (the payment a `POST /v1/payments` with that key made), `created`. The payments of a payment link are those of its checkout sessions (`GET /v1/checkout/sessions?paymentLinkId=…`). An id of a filter that names nothing in this project and environment is `404 resource_missing`.
    *
    * `GET /v1/payments` (permission `payments:read`)
    */
@@ -480,7 +484,7 @@ export class RefundsResource {
   /**
    * List refunds
    *
-   * Newest first. Filters: `paymentId`, `merchantId` (the business that refunds), `created`. An id of a filter that names nothing in this project and environment is `404 resource_missing`.
+   * Newest first. Filters: `paymentId`, `merchantId` (the business that refunds), `idempotencyKey` (the refund a `POST /v1/refunds` with that key created), `created`. An id of a filter that names nothing in this project and environment is `404 resource_missing`.
    *
    * `GET /v1/refunds` (permission `refunds:read`)
    */
@@ -1094,7 +1098,7 @@ export class InvoicesResource {
   /**
    * Send an invoice
    *
-   * Emails an open bill to its customer, at the address on record: its bill (the business's document, through its consent rules: with no consent on record, a link to it) or, when it owes none, a link to its page. Each call sends one email: it takes no `Idempotency-Key`. At most 10 a minute and 60 an hour per business in each project and environment, and 30 a minute and 300 an hour per business in all, besides the route's own limit (`429 rate_limited`, `webpay-rate-limited-reason: sends`); a refused send is not counted (a bill's `409 document_pdf_unavailable`, and its `409 document_not_deliverable` when only signing it decides that, which only the send itself learns, are). Refused, with nothing sent, when it is not open (`409 invoice_status_invalid`), its bill is being issued (`409 document_pending`, safe to retry) or has no allocation number yet (`409 allocation_pending`), or its customer has no email (`409 no_recipient_email`) or may not be emailed it (`409 document_not_deliverable`).
+   * Emails an open bill to its customer, at the address on record: its bill (the business's document, through its consent rules: with no consent on record, a link to it) or, when it owes none, a link to its page. Each call sends one email: it takes no `Idempotency-Key`. At most 10 a minute and 60 an hour per business in each project and environment, and 30 a minute and 300 an hour per business in all, besides the route's own limit (`429 rate_limited`, `webpay-rate-limited-reason: sends`); a refused send is not counted (a bill's `409 document_pdf_unavailable`, and its `409 document_not_deliverable` when only signing it decides that, which only the send itself learns, are). Refused, with nothing sent, when it is not open (`409 invoice_status_invalid`), its bill is being issued (`409 document_pending`, safe to retry) or has no allocation number yet (`409 allocation_pending`), or its customer has no email (`409 no_recipient_email`) or may not be emailed it (`409 document_not_deliverable`). In the sandbox, the email goes only to the people of the project and of the business and to reserved test domains (`example.com`, `example.net`, `example.org`, `*.example`, `*.test`, `*.invalid`): to any other address nothing is sent, and the call answers as if it were.
    *
    * `POST /v1/invoices/{id}/send` (permission `invoices:write`)
    *
@@ -1166,7 +1170,7 @@ export class InvoicesResource {
   /**
    * Record a payment received outside webpay
    *
-   * Money the customer paid the business outside webpay (cash, a transfer, a check, Bit), recorded on an `open` or `uncollectible` bill: its receipt is issued in the business's name, dated `paidAt`. All that is left, or, on a bill that is a tax invoice (305), part of it (`amount`, with `expectedAmountRemaining`). An `Idempotency-Key` is **required**, and on this route a key is never reusable: after 30 days it still answers the receipt it issued, or `409 idempotency_key_reused` on another invoice of the same business. Use a new key for a new payment. The same request again answers the invoice as it is now (`idempotent-replayed: true`); the key with another request is `409 idempotency_key_reused`. Refused, with nothing written, when the invoice has another amount left than `expectedAmountRemaining` (`409 balance_changed`), a payment on its page holds it (`409 payment_in_progress`), its 305 is not payable yet (`409 document_pending`), the business's VAT treatment changed since it was billed (`409 invoice_repriced`), its bill was issued under a VAT number or business type the business no longer has, or on `paidAt`'s day (Israel time, up to now) its VAT number, business type or company number was not its current one or changed (`409 issuer_changed`), or `amount` is above 2147483647 minor units, in its currency or in shekels on the receipt (`400 amount_too_large`, `param: amount`).
+   * Money the customer paid the business outside webpay (cash, a transfer, a check, Bit), recorded on an `open` or `uncollectible` bill: its receipt is issued in the business's name, dated `paidAt`. All that is left, or, on a bill that is a tax invoice (305), part of it (`amount`, with `expectedAmountRemaining`). An `Idempotency-Key` is **required**, and on this route a key is never reusable: after 30 days it still answers the receipt it issued, or `409 idempotency_key_reused` on another invoice of the same business. Use a new key for a new payment. The same request again answers the invoice as it is now (`idempotent-replayed: true`); the key with another request is `409 idempotency_key_reused`. Refused, with nothing written, when the invoice has another amount left than `expectedAmountRemaining` (`409 balance_changed`), a payment on its page holds it (`409 payment_in_progress`), its 305 is not payable yet (`409 document_pending`), the business's VAT treatment changed since it was billed (`409 invoice_repriced`), its bill was issued under a VAT number or business type the business no longer has, or on `paidAt`'s day (Israel time, up to now) its VAT number, business type or company number was not its current one or changed (`409 issuer_changed`), the business issues its tax documents in its own system and the invoice has no bill (`409 documents_issued_outside_webpay`: record the payment there and void the invoice), or `amount` is above 2147483647 minor units, in its currency or in shekels on the receipt (`400 amount_too_large`, `param: amount`).
    *
    * `POST /v1/invoices/{id}/pay` (permission `invoices:write`)
    *
@@ -1447,6 +1451,31 @@ export class BillingPortalResource {
 }
 
 /**
+ * `apiKeys`
+ */
+export class ApiKeysResource {
+  readonly #transport: Transport;
+
+  constructor(transport: Transport) {
+    this.#transport = transport;
+  }
+
+  /**
+   * Retrieve the current API key
+   *
+   * The key that made this request: its kind, environment, permissions and expiry. Any valid key may read itself; no permission is needed. It never shows a key's secret, and no other key.
+   *
+   * `GET /v1/api-keys/current` (permission `authenticated`)
+   */
+  retrieveCurrent(options?: RequestOptions): Promise<WithLastResponse<ApiKey>> {
+    return this.#transport.request(
+      { method: "GET", path: "/v1/api-keys/current" },
+      options,
+    );
+  }
+}
+
+/**
  * `events`
  */
 export class EventsResource {
@@ -1626,6 +1655,79 @@ export class SandboxWebhookEndpointsResource {
 }
 
 /**
+ * `sandbox.paymentMethods`
+ */
+export class SandboxPaymentMethodsResource {
+  readonly #transport: Transport;
+
+  constructor(transport: Transport) {
+    this.#transport = transport;
+  }
+
+  /**
+   * Decline a sandbox saved card's next charge
+   *
+   * Test keys only. Arms the sandbox saved card so that its next charge declines with `declineCode`, whatever starts it: a subscription's renewal (on its billing date, `POST /v1/sandbox/subscriptions/{id}/renew`, or a retry), `POST /v1/payments`, or a payer paying with the saved card on the sandbox checkout page. To decline a renewal, arm the subscription's `defaultPaymentMethodId`. It is used once: the charge after it succeeds. Arming an armed card again replaces its `declineCode`. The decline is a live decline of the same processor code: `payment.failed` (`card_declined`), and for a renewal also `subscription.updated` and `invoice.payment_failed` (a `lost_card` or `stolen_card` ends the bill `uncollectible` and suspends the subscription); `POST /v1/payments` answers `402 card_declined` with the processor's code in `declineCode` (`004` for `generic`). **`expired_card` also stops that card's later renewals**, as a live expired-card decline does. The card-testing limits count these declines as they count live ones. Nothing happens now: no event is sent and no charge is made. At most 25 usable cards of a project are armed at once (`409 sandbox_next_charge_limit`, naming them in `armedPaymentMethodIds`). A detached card is `409 payment_method_detached`; one whose expiry month is over, `409 payment_method_expired`. With an `Idempotency-Key`, the same request again answers the card as it is now (`idempotent-replayed: true`) and arms nothing again; the key with another request is `409 idempotency_key_reused`.
+   *
+   * `POST /v1/sandbox/payment-methods/{id}/next-charge` (permission `sandbox:write`)
+   */
+  setNextCharge(
+    id: string,
+    params: SandboxPaymentMethodsSetNextChargeParams,
+    options?: RequestOptions,
+  ): Promise<WithLastResponse<SandboxNextCharge>> {
+    return this.#transport.request(
+      {
+        method: "POST",
+        path: `/v1/sandbox/payment-methods/${pathParam(id)}/next-charge`,
+        body: params,
+        idempotency: "auto",
+      },
+      options,
+    );
+  }
+
+  /**
+   * Clear a sandbox saved card's next charge
+   *
+   * Test keys only. Removes what is armed on the sandbox saved card's next charge: its next charge succeeds. With nothing armed it answers the same (`armed: null`) and changes nothing, so it is safe to repeat. A detached card, or one whose expiry month is over, can be cleared. With an `Idempotency-Key`, the same request again answers the card as it is now (`idempotent-replayed: true`); the key with another request is `409 idempotency_key_reused`.
+   *
+   * `POST /v1/sandbox/payment-methods/{id}/next-charge/clear` (permission `sandbox:write`)
+   */
+  clearNextCharge(
+    id: string,
+    params?: SandboxPaymentMethodsClearNextChargeParams,
+    options?: RequestOptions,
+  ): Promise<WithLastResponse<SandboxNextCharge>> {
+    return this.#transport.request(
+      {
+        method: "POST",
+        path: `/v1/sandbox/payment-methods/${pathParam(id)}/next-charge/clear`,
+        body: params,
+        idempotency: "auto",
+      },
+      options,
+    );
+  }
+
+  /**
+   * List the armed sandbox saved cards
+   *
+   * Test keys only. The project's sandbox saved cards whose next charge is armed, oldest first: at most 25, the cards the limit counts. A detached card, or one whose expiry month is over, is not listed: no charge is sent on it. Writes nothing.
+   *
+   * `GET /v1/sandbox/payment-methods/next-charges` (permission `sandbox:write`)
+   */
+  listNextCharges(
+    options?: RequestOptions,
+  ): Promise<WithLastResponse<ListObject<SandboxNextCharge>>> {
+    return this.#transport.request(
+      { method: "GET", path: "/v1/sandbox/payment-methods/next-charges" },
+      options,
+    );
+  }
+}
+
+/**
  * `sandbox.subscriptions`
  */
 export class SandboxSubscriptionsResource {
@@ -1668,11 +1770,13 @@ export class SandboxSubscriptionsResource {
 export class SandboxResource {
   readonly checkoutSessions: SandboxCheckoutSessionsResource;
   readonly webhookEndpoints: SandboxWebhookEndpointsResource;
+  readonly paymentMethods: SandboxPaymentMethodsResource;
   readonly subscriptions: SandboxSubscriptionsResource;
 
   constructor(transport: Transport) {
     this.checkoutSessions = new SandboxCheckoutSessionsResource(transport);
     this.webhookEndpoints = new SandboxWebhookEndpointsResource(transport);
+    this.paymentMethods = new SandboxPaymentMethodsResource(transport);
     this.subscriptions = new SandboxSubscriptionsResource(transport);
   }
 }
@@ -1695,6 +1799,7 @@ export class WebpayResources {
   readonly merchants: MerchantsResource;
   readonly setup: SetupResource;
   readonly billingPortal: BillingPortalResource;
+  readonly apiKeys: ApiKeysResource;
   readonly events: EventsResource;
   readonly webhookEndpoints: WebhookEndpointsResource;
   readonly sandbox: SandboxResource;
@@ -1714,6 +1819,7 @@ export class WebpayResources {
     this.merchants = new MerchantsResource(transport);
     this.setup = new SetupResource(transport);
     this.billingPortal = new BillingPortalResource(transport);
+    this.apiKeys = new ApiKeysResource(transport);
     this.events = new EventsResource(transport);
     this.webhookEndpoints = new WebhookEndpointsResource(transport);
     this.sandbox = new SandboxResource(transport);

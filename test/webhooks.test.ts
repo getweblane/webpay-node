@@ -192,3 +192,115 @@ describe("the event union", () => {
     expect(Webpay.webhooks.isKnownEvent(event)).toBe(true);
   });
 });
+
+describe("the environment guard (INTEGRATIONS S4b)", () => {
+  const LOCAL = "whsec_local_0123456789abcdefghijklmnopqrstuv";
+  const ENDPOINT = "whsec_endpoint_secret_b";
+  const event = (environment: string) =>
+    JSON.stringify({ id: "evt_3", type: "payment.completed", environment });
+  const signed = async (payload: string, secret: string) => ({
+    payload,
+    header: await Webpay.webhooks.generateTestHeader({ payload, secret }),
+  });
+
+  test.each([
+    ["no expectedEnvironment", {}],
+    ['expectedEnvironment "live"', { expectedEnvironment: "live" as const }],
+  ])(
+    "the local secret with %s throws, never quoting it",
+    async (_name, options) => {
+      const { payload, header } = await signed(event("sandbox"), LOCAL);
+      const error = await Webpay.webhooks
+        .constructEvent(payload, header, LOCAL, options)
+        .catch((caught: unknown) => caught);
+      expect(error).toBeInstanceOf(TypeError);
+      expect(error).not.toBeInstanceOf(WebhookSignatureError);
+      expect((error as Error).message).toContain("whsec_local_…");
+      expect((error as Error).message).not.toContain(LOCAL);
+    },
+  );
+
+  test("the local secret is refused before the delivery is read", async () => {
+    await expect(
+      Webpay.webhooks.constructEvent(event("sandbox"), undefined, LOCAL),
+    ).rejects.toBeInstanceOf(TypeError);
+  });
+
+  test('the local secret with expectedEnvironment "sandbox" verifies a sandbox event', async () => {
+    const { payload, header } = await signed(event("sandbox"), LOCAL);
+    await expect(
+      Webpay.webhooks.constructEvent(payload, header, LOCAL, {
+        expectedEnvironment: "sandbox",
+      }),
+    ).resolves.toMatchObject({ id: "evt_3", environment: "sandbox" });
+  });
+
+  test.each([
+    ["sandbox", "live", ENDPOINT],
+    ["live", "sandbox", ENDPOINT],
+    ["live", "sandbox", LOCAL],
+    ["", "sandbox", ENDPOINT],
+  ] as const)(
+    "a verified %s event, expected %s: environment_mismatch",
+    async (environment, expectedEnvironment, secret) => {
+      const { payload, header } = await signed(event(environment), secret);
+      const error = await Webpay.webhooks
+        .constructEvent(payload, header, secret, { expectedEnvironment })
+        .catch((caught: unknown) => caught);
+      expect(error).toBeInstanceOf(WebhookSignatureError);
+      expect(error).toMatchObject({ reason: "environment_mismatch" });
+    },
+  );
+
+  test("an event with no environment is refused when one is expected", async () => {
+    const payload = JSON.stringify({ id: "evt_4", type: "payment.completed" });
+    const { header } = await signed(payload, ENDPOINT);
+    await expect(
+      Webpay.webhooks.constructEvent(payload, header, ENDPOINT, {
+        expectedEnvironment: "live",
+      }),
+    ).rejects.toMatchObject({ reason: "environment_mismatch" });
+  });
+
+  test("a verified null body is refused as environment_mismatch, not a TypeError", async () => {
+    const { payload, header } = await signed("null", ENDPOINT);
+    const error = await Webpay.webhooks
+      .constructEvent(payload, header, ENDPOINT, {
+        expectedEnvironment: "live",
+      })
+      .catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(WebhookSignatureError);
+    expect(error).toMatchObject({ reason: "environment_mismatch" });
+  });
+
+  test("the environment is read only after the signature verifies", async () => {
+    const { payload } = await signed(event("live"), ENDPOINT);
+    const { header } = await signed(event("live"), "whsec_another_secret");
+    await expect(
+      Webpay.webhooks.constructEvent(payload, header, ENDPOINT, {
+        expectedEnvironment: "sandbox",
+      }),
+    ).rejects.toMatchObject({ reason: "no_signature_match" });
+  });
+
+  test("the expected environment verifies; without one, nothing changes", async () => {
+    const { payload, header } = await signed(event("live"), ENDPOINT);
+    await expect(
+      Webpay.webhooks.constructEvent(payload, header, ENDPOINT, {
+        expectedEnvironment: "live",
+      }),
+    ).resolves.toMatchObject({ environment: "live" });
+    await expect(
+      Webpay.webhooks.constructEvent(payload, header, ENDPOINT),
+    ).resolves.toMatchObject({ environment: "live" });
+  });
+
+  test("an expectedEnvironment other than sandbox or live is refused", async () => {
+    const { payload, header } = await signed(event("sandbox"), ENDPOINT);
+    await expect(
+      Webpay.webhooks.constructEvent(payload, header, ENDPOINT, {
+        expectedEnvironment: "test" as "sandbox",
+      }),
+    ).rejects.toBeInstanceOf(TypeError);
+  });
+});

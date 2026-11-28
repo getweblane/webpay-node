@@ -2,6 +2,23 @@
 
 The webpay Node SDK follows semver. Each release pins one API version (`Webpay.API_VERSION`): an additive API change is a minor release, a new pinned API version a major one.
 
+## 1.0.0-beta.2 (2026-11-28)
+
+Pinned API version: `2026-10-15`.
+
+### Added
+
+- `webpay.rawRequest(method, path, params?, options?)`, for an operation added after this version. The path must be under `/v1/` on the client's own API (another origin, `..`, encoded slashes and a query string in the path are refused). A `POST` is repeated only when it is one this version knows the API deduplicates by its key; any other is sent once.
+- `webpay.on("request" | "response", hook)` and `webpay.off`: each attempt's method, path (no query string), attempt number and, after it, status, request id and time. Never a body, a header, the key or an idempotency key; a hook's error never changes the call.
+- `constructEvent`'s `expectedEnvironment`: a verified event of the other environment is refused (`WebhookSignatureError`, `reason: "environment_mismatch"`), and the local development secret (`whsec_local_…`) is refused unless it is `"sandbox"`.
+- `WebpayError.differences`, on `idempotency_key_reused`: the paths in which the request differs from the first one sent with its key (`{ path, change }`, `param` the first), never a value; `null` when the API cannot tell or the key may not read them. The type `IdempotencyDifference`.
+- `CheckoutSession.paymentInProgress`: `true` while a card charge of the session was sent and its answer is not known yet (the payer cannot pay again until it is answered), `false` once it is.
+
+### Changed
+
+- `Invoice.hostedInvoiceUrl`'s documentation says the link expires, as the API does since 2026-11-22: each read gives a fresh link that works through the end of the 30th day (Israel time) after the read, or after the invoice's due date when that is later, and never past the 180th day after the read. Read the invoice again for a fresh one. It is also `null` on an invoice voided before it was finalized. The type does not change.
+- A `429` whose `webpay-rate-limited-reason` is `card_velocity` (one card's caps on `payments.create`) is never retried automatically: the next try needs the payer, another card or a later time. `WebpayError` gains `retryAfterSeconds` (the answer's `retry-after`, in whole seconds) and `rateLimitedReason` (that header), set on a 429.
+
 ## 1.0.0-beta.1 (2026-11-18)
 
 Pinned API version: `2026-10-15`.

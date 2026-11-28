@@ -26,7 +26,18 @@ export const DEFAULT_TOLERANCE_SECONDS = 300;
 export interface ConstructEventOptions {
   /** Seconds a signature's `t` may be from now, either way (default 300). */
   tolerance?: number;
+  /**
+   * The environment this handler serves, as the client's `environment`:
+   * an event of the other one is refused (`environment_mismatch`). The
+   * local development secret (`whsec_local_…`, which signs sandbox events
+   * forwarded to your machine) is accepted only with `"sandbox"`.
+   */
+  expectedEnvironment?: "sandbox" | "live";
 }
+
+/** The prefix of the local development secret: it signs only sandbox
+ *  events forwarded to a developer's machine, never a real delivery. */
+const LOCAL_SECRET_PREFIX = "whsec_local_";
 
 export interface GenerateTestHeaderOptions {
   /** The body, exactly as it will be sent. */
@@ -98,9 +109,10 @@ const malformed = () =>
  * Verifies a webhook delivery and returns its event. Pass the body exactly
  * as received (`express.raw()`, or `new Uint8Array(await
  * request.arrayBuffer())` in a fetch-style handler; never the parsed JSON),
- * the `X-Webhook-Signature` header and the endpoint's signing secret.
- * Throws `WebhookSignatureError` when it does not verify: answer 400 then.
- * Needs no API key.
+ * the `X-Webhook-Signature` header and the endpoint's signing secret, and
+ * `expectedEnvironment` (the client's `environment`).
+ * Throws `WebhookSignatureError` when it does not verify, or is of another
+ * environment: answer 400 then. Needs no API key.
  */
 export async function constructEvent(
   rawBody: Uint8Array | ArrayBuffer | string,
@@ -115,7 +127,26 @@ export async function constructEvent(
       "Pass the raw body (a Uint8Array, a Buffer or an ArrayBuffer), not the parsed JSON: a signature covers the exact bytes.",
     );
   }
-  const key = await hmacKey(checkedSecret(secret), "verify");
+  // Checked as it came: a JavaScript caller may pass anything.
+  const expectedEnvironment: unknown = options.expectedEnvironment;
+  if (
+    expectedEnvironment !== undefined &&
+    expectedEnvironment !== "sandbox" &&
+    expectedEnvironment !== "live"
+  ) {
+    throw new TypeError('expectedEnvironment is "sandbox" or "live".');
+  }
+  // Before anything is read: a handler set up this way refuses every
+  // delivery, so the mistake shows on the first one.
+  if (
+    checkedSecret(secret).startsWith(LOCAL_SECRET_PREFIX) &&
+    expectedEnvironment !== "sandbox"
+  ) {
+    throw new TypeError(
+      'This is the local development secret (whsec_local_…): it signs only sandbox events forwarded to your machine. Verify with it only with expectedEnvironment: "sandbox"; in production use the signing secret of your endpoint.',
+    );
+  }
+  const key = await hmacKey(secret, "verify");
   const tolerance = options.tolerance ?? DEFAULT_TOLERANCE_SECONDS;
   if (!Number.isFinite(tolerance) || tolerance < 0) {
     throw new TypeError("tolerance must be a non-negative number of seconds.");
@@ -176,7 +207,19 @@ export async function constructEvent(
       "No signature matches this body and secret.",
     );
   }
-  return JSON.parse(new TextDecoder().decode(body)) as WebpayEvent;
+  const event = JSON.parse(new TextDecoder().decode(body)) as WebpayEvent;
+  if (
+    expectedEnvironment !== undefined &&
+    // A verified `null` body has no environment either: refused the same.
+    (event as { environment?: unknown } | null)?.environment !==
+      expectedEnvironment
+  ) {
+    throw new WebhookSignatureError(
+      "environment_mismatch",
+      `The event is not of the ${expectedEnvironment} environment this handler expects.`,
+    );
+  }
+  return event;
 }
 
 /**

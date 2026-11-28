@@ -14,9 +14,9 @@
         "request-id": "req_recorded"
       },
       "body": {
-        "id": "cs_5gV7UNduNEvNaWcggE5aGP",
+        "id": "cs_2bLDfbS4dYDPPfkxmzTeoM",
         "object": "checkout_session",
-        "merchantId": "mer_5OgSu4k5h13XtO2QOv1rAn",
+        "merchantId": "mer_6pz0A61WiHYW09PgOIFJZR",
         "status": "open",
         "paymentStatus": "unpaid",
         "mode": "payment",
@@ -55,12 +55,13 @@
         },
         "successUrl": null,
         "cancelUrl": null,
-        "expiresAt": "2026-11-10T12:17:15.987Z",
-        "url": "https://pay.example.test/checkout/cs_5gV7UNduNEvNaWcggE5aGP#cs_recorded",
+        "expiresAt": "2026-11-29T12:28:55.829Z",
+        "url": "https://pay.example.test/checkout/cs_2bLDfbS4dYDPPfkxmzTeoM#k=W0X9gsR9vfDjviJdkxdft5yJzeFdAjyDSc9dRXIbpJd",
         "clientSecret": "cs_recorded",
+        "paymentInProgress": false,
         "metadata": {},
         "environment": "sandbox",
-        "createdAt": "2026-11-09T12:17:15.987Z"
+        "createdAt": "2026-11-28T12:28:55.829Z"
       }
     }
   },
@@ -80,9 +81,9 @@
         "request-id": "req_recorded"
       },
       "body": {
-        "id": "cs_5gV7UNduNEvNaWcggE5aGP",
+        "id": "cs_2bLDfbS4dYDPPfkxmzTeoM",
         "object": "checkout_session",
-        "merchantId": "mer_5OgSu4k5h13XtO2QOv1rAn",
+        "merchantId": "mer_6pz0A61WiHYW09PgOIFJZR",
         "status": "open",
         "paymentStatus": "unpaid",
         "mode": "payment",
@@ -121,12 +122,13 @@
         },
         "successUrl": null,
         "cancelUrl": null,
-        "expiresAt": "2026-11-10T12:17:15.987Z",
-        "url": "https://pay.example.test/checkout/cs_5gV7UNduNEvNaWcggE5aGP#cs_recorded",
+        "expiresAt": "2026-11-29T12:28:55.829Z",
+        "url": "https://pay.example.test/checkout/cs_2bLDfbS4dYDPPfkxmzTeoM#k=W0X9gsR9vfDjviJdkxdft5yJzeFdAjyDSc9dRXIbpJd",
         "clientSecret": "cs_recorded",
+        "paymentInProgress": false,
         "metadata": {},
         "environment": "sandbox",
-        "createdAt": "2026-11-09T12:17:15.987Z"
+        "createdAt": "2026-11-28T12:28:55.829Z"
       }
     }
   },
@@ -150,6 +152,13 @@
           "type": "idempotency_error",
           "code": "idempotency_key_reused",
           "message": "This Idempotency-Key was already used with a different request.",
+          "param": "name",
+          "differences": [
+            {
+              "path": "name",
+              "change": "changed"
+            }
+          ],
           "requestId": "req_recorded",
           "docUrl": "https://docs.example.com/docs/errors#idempotency_key_reused"
         }
@@ -161,7 +170,7 @@
     "sdkMethod": "sandbox.checkoutSessions.simulate",
     "request": {
       "method": "POST",
-      "path": "/v1/sandbox/checkout/sessions/cs_5gV7UNduNEvNaWcggE5aGP/simulate"
+      "path": "/v1/sandbox/checkout/sessions/cs_2bLDfbS4dYDPPfkxmzTeoM/simulate"
     },
     "answer": {
       "status": 200,
@@ -171,9 +180,9 @@
         "request-id": "req_recorded"
       },
       "body": {
-        "id": "cs_5gV7UNduNEvNaWcggE5aGP",
+        "id": "cs_2bLDfbS4dYDPPfkxmzTeoM",
         "object": "checkout_session",
-        "merchantId": "mer_5OgSu4k5h13XtO2QOv1rAn",
+        "merchantId": "mer_6pz0A61WiHYW09PgOIFJZR",
         "status": "complete",
         "paymentStatus": "paid",
         "mode": "payment",
@@ -191,8 +200,8 @@
             "metadata": {}
           }
         ],
-        "customerId": "cus_4bPXYpA7NUjPFyMxFEcM34",
-        "paymentId": "pay_5fDT4tDKacnel9D6gnAQgX",
+        "customerId": "cus_27m7B12gMvbWgoF97JxOcQ",
+        "paymentId": "pay_3ffhgFX1aKvpT0JRd62aaJ",
         "paymentMethodId": null,
         "subscriptionId": null,
         "paymentLinkId": null,
@@ -212,12 +221,13 @@
         },
         "successUrl": null,
         "cancelUrl": null,
-        "expiresAt": "2026-11-10T12:17:15.987Z",
+        "expiresAt": "2026-11-29T12:28:55.829Z",
         "url": null,
         "clientSecret": null,
+        "paymentInProgress": false,
         "metadata": {},
         "environment": "sandbox",
-        "createdAt": "2026-11-09T12:17:15.987Z"
+        "createdAt": "2026-11-28T12:28:55.829Z"
       }
     }
   },
@@ -239,13 +249,13 @@
         "object": "list",
         "data": [
           {
-            "id": "pay_5fDT4tDKacnel9D6gnAQgX",
+            "id": "pay_3ffhgFX1aKvpT0JRd62aaJ",
             "object": "payment",
-            "merchantId": "mer_5OgSu4k5h13XtO2QOv1rAn",
-            "customerId": "cus_4bPXYpA7NUjPFyMxFEcM34",
+            "merchantId": "mer_6pz0A61WiHYW09PgOIFJZR",
+            "customerId": "cus_27m7B12gMvbWgoF97JxOcQ",
             "subscriptionId": null,
             "invoiceId": null,
-            "checkoutSessionId": "cs_5gV7UNduNEvNaWcggE5aGP",
+            "checkoutSessionId": "cs_2bLDfbS4dYDPPfkxmzTeoM",
             "paymentMethodId": null,
             "kind": "hosted",
             "status": "completed",
@@ -261,7 +271,7 @@
             "captureMethod": "auto",
             "items": [
               {
-                "id": "li_1fTYp4aubIAZsHR5rJ7b4Y",
+                "id": "li_0hyE85zyRVg5AgwVwmQKHF",
                 "object": "payment_item",
                 "priceId": null,
                 "name": "Course seat",
@@ -274,11 +284,12 @@
               }
             ],
             "lastPaymentError": null,
-            "taxDocumentIds": ["doc_5JyqDOCrJncgFOPGXVKyzt"],
+            "taxDocumentIds": ["doc_5OYLZf21EuMheQgWsWA5fU"],
+            "receiptData": null,
             "metadata": {},
             "environment": "sandbox",
-            "createdAt": "2026-11-09T12:17:16.123Z",
-            "updatedAt": "2026-11-09T12:17:16.123Z"
+            "createdAt": "2026-11-28T12:28:55.984Z",
+            "updatedAt": "2026-11-28T12:28:55.984Z"
           }
         ],
         "hasMore": false,
@@ -301,19 +312,20 @@
         "request-id": "req_recorded"
       },
       "body": {
-        "id": "re_1i6DObXTeu3koa9ieK2b4l",
+        "id": "re_19atjqBUsdJ8ddNVATYpSU",
         "object": "refund",
-        "paymentId": "pay_5fDT4tDKacnel9D6gnAQgX",
-        "merchantId": "mer_5OgSu4k5h13XtO2QOv1rAn",
+        "paymentId": "pay_3ffhgFX1aKvpT0JRd62aaJ",
+        "merchantId": "mer_6pz0A61WiHYW09PgOIFJZR",
         "amount": 10000,
         "currency": "ILS",
         "status": "succeeded",
         "reason": null,
         "failureCode": null,
-        "creditNoteId": "doc_4fuhUKO7C8qg24QGIVXTeQ",
+        "creditNoteId": "doc_1tEjdtxV1cWNxyhimfQZBa",
+        "receiptData": null,
         "metadata": {},
         "environment": "sandbox",
-        "createdAt": "2026-11-09T12:17:16.491Z"
+        "createdAt": "2026-11-28T12:28:56.386Z"
       }
     }
   },
@@ -335,17 +347,17 @@
         "object": "list",
         "data": [
           {
-            "id": "evt_45Sl92uru0Jx4hDfOQLMtH",
+            "id": "evt_60VK3b40QEtBjDjhaGfvRF",
             "object": "event",
             "type": "payment.refunded",
             "apiVersion": "2026-10-15",
             "environment": "sandbox",
-            "merchantId": "mer_5OgSu4k5h13XtO2QOv1rAn",
+            "merchantId": "mer_6pz0A61WiHYW09PgOIFJZR",
             "data": {
               "kind": "hosted",
               "items": [
                 {
-                  "id": "li_1fTYp4aubIAZsHR5rJ7b4Y",
+                  "id": "li_0hyE85zyRVg5AgwVwmQKHF",
                   "name": "Course seat",
                   "price": null,
                   "currency": "ILS",
@@ -359,46 +371,48 @@
               ],
               "amount": 10000,
               "refund": {
-                "id": "re_1i6DObXTeu3koa9ieK2b4l",
+                "id": "re_19atjqBUsdJ8ddNVATYpSU",
                 "final": true,
                 "amount": 10000,
+                "receiptData": null,
                 "paymentStatus": "refunded",
                 "creditDocumentIds": [
-                  "doc_4fuhUKO7C8qg24QGIVXTeQ",
-                  "doc_7bYEa7o3Mr4BMCIS2Rnmsl"
+                  "doc_1tEjdtxV1cWNxyhimfQZBa",
+                  "doc_4fJk7o6rdt5pEVHOPQ9JA7"
                 ],
                 "cumulativeRefunded": 10000
               },
               "currency": "ILS",
               "metadata": {},
               "invoiceId": null,
-              "paymentId": "pay_5fDT4tDKacnel9D6gnAQgX",
-              "customerId": "cus_4bPXYpA7NUjPFyMxFEcM34",
-              "occurredAt": "2026-11-09T12:17:16.729Z",
-              "checkoutSessionId": "cs_5gV7UNduNEvNaWcggE5aGP"
+              "paymentId": "pay_3ffhgFX1aKvpT0JRd62aaJ",
+              "customerId": "cus_27m7B12gMvbWgoF97JxOcQ",
+              "occurredAt": "2026-11-28T12:28:56.634Z",
+              "receiptData": null,
+              "checkoutSessionId": "cs_2bLDfbS4dYDPPfkxmzTeoM"
             },
-            "createdAt": "2026-11-09T12:17:16.728Z"
+            "createdAt": "2026-11-28T12:28:56.634Z"
           },
           {
-            "id": "evt_2E6lh3hgSkZL44DYhZEFDA",
+            "id": "evt_6Pmpy2f781OK43fpNOb3hb",
             "object": "event",
             "type": "tax_document.credited",
             "apiVersion": "2026-10-15",
             "environment": "sandbox",
-            "merchantId": "mer_5OgSu4k5h13XtO2QOv1rAn",
+            "merchantId": "mer_6pz0A61WiHYW09PgOIFJZR",
             "data": {
               "reason": null,
-              "paymentId": "pay_5fDT4tDKacnel9D6gnAQgX",
-              "documentId": "doc_5JyqDOCrJncgFOPGXVKyzt",
+              "paymentId": "pay_3ffhgFX1aKvpT0JRd62aaJ",
+              "documentId": "doc_5OYLZf21EuMheQgWsWA5fU",
               "documentType": "code_320",
               "subscriptionId": null,
               "relatedDocumentId": null,
               "producedDocumentIds": [
-                "doc_4fuhUKO7C8qg24QGIVXTeQ",
-                "doc_7bYEa7o3Mr4BMCIS2Rnmsl"
+                "doc_1tEjdtxV1cWNxyhimfQZBa",
+                "doc_4fJk7o6rdt5pEVHOPQ9JA7"
               ]
             },
-            "createdAt": "2026-11-09T12:17:16.573Z"
+            "createdAt": "2026-11-28T12:28:56.469Z"
           }
         ],
         "hasMore": true,
@@ -411,7 +425,7 @@
     "sdkMethod": "payments.retrieve",
     "request": {
       "method": "GET",
-      "path": "/v1/payments/pay_3Yv20NCBdNER4GzZFqVJ32"
+      "path": "/v1/payments/pay_2V8XGOPKXTwngjMbzZjxEL"
     },
     "answer": {
       "status": 404,

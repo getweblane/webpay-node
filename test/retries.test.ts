@@ -433,6 +433,56 @@ describe("retry-after (R-S16)", () => {
     await done;
   });
 
+  test("the error carries the wait and the limit's reason (G3-R2)", async () => {
+    const { fetch } = fakeFetch([
+      errorAnswer(429, "rate_limit_error", "rate_limited", {
+        "webpay-should-retry": "true",
+        "retry-after": "3600",
+        "webpay-rate-limited-reason": "key",
+      }),
+    ]);
+    const error = await testClient(fetch)
+      .payments.retrieve("pay_1")
+      .catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(RateLimitError);
+    expect(error).toMatchObject({
+      retryAfterSeconds: 3600,
+      rateLimitedReason: "key",
+    });
+  });
+
+  test("a retry-after date is counted in whole seconds from now", async () => {
+    vi.useFakeTimers({ now: new Date("2026-10-29T10:00:00.500Z") });
+    const { fetch } = fakeFetch([limited("Thu, 29 Oct 2026 10:02:00 GMT")]);
+    const error = await testClient(fetch, { maxNetworkRetries: 0 })
+      .payments.retrieve("pay_1")
+      .catch((caught: unknown) => caught);
+    expect(error).toMatchObject({
+      retryAfterSeconds: 120,
+      rateLimitedReason: undefined,
+    });
+  });
+
+  test("a card_velocity 429 is never retried, however short its wait (G3-R2)", async () => {
+    const { fetch, calls } = fakeFetch([
+      errorAnswer(429, "rate_limit_error", "rate_limited", {
+        "webpay-should-retry": "true",
+        "retry-after": "1",
+        "webpay-rate-limited-reason": "card_velocity",
+      }),
+      json(200, PAYMENT),
+    ]);
+    const error = await testClient(fetch)
+      .payments.retrieve("pay_1")
+      .catch((caught: unknown) => caught);
+    expect(calls).toHaveLength(1);
+    expect(error).toBeInstanceOf(RateLimitError);
+    expect(error).toMatchObject({
+      retryAfterSeconds: 1,
+      rateLimitedReason: "card_velocity",
+    });
+  });
+
   test("above 60 s the call fails at once with RateLimitError", async () => {
     const { fetch, calls } = fakeFetch([limited("61"), json(200, PAYMENT)]);
     await expect(testClient(fetch).payments.retrieve("pay_1")).rejects.toThrow(

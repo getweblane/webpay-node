@@ -282,6 +282,22 @@ describe("requests", () => {
     expect(calls[0]?.url).toBe(`${BASE_URL}/v1/payments/..%2Frefunds%3Fx%3D1`);
   });
 
+  test("a list's `idempotencyKey` filter is a query parameter, encoded; a GET sends no Idempotency-Key header", async () => {
+    const key = "order-1001+session 1&x=y";
+    for (const list of ["payments", "checkout.sessions", "refunds"] as const) {
+      const { fetch, calls } = fakeFetch([
+        json(200, { object: "list", data: [], hasMore: false }),
+      ]);
+      const client = testClient(fetch);
+      const resource =
+        list === "checkout.sessions" ? client.checkout.sessions : client[list];
+      await resource.list({ idempotencyKey: key });
+      const url = new URL(calls[0]?.url ?? "");
+      expect(url.searchParams.get("idempotencyKey"), list).toBe(key);
+      expect(calls[0]?.headers["idempotency-key"], list).toBeUndefined();
+    }
+  });
+
   test("a PDF answers a Blob", async () => {
     const { fetch, calls } = fakeFetch([
       {
@@ -344,5 +360,50 @@ describe("errors (R-S18)", () => {
       statusCode: 412,
       raw: { code: "merchant_not_ready" },
     });
+  });
+
+  test("idempotency_key_reused's differences (IDEM-DIFF): its entries as sent, null kept as null, none when the answer has none", async () => {
+    const reused = (differences: unknown) =>
+      json(409, {
+        error: {
+          type: "idempotency_error",
+          code: "idempotency_key_reused",
+          message: "Reused.",
+          ...(differences === undefined ? {} : { differences }),
+          requestId: "req_1",
+        },
+      });
+    const { fetch } = fakeFetch([
+      reused([
+        { path: "items[0].quantity", change: "changed" },
+        { path: "metadata", change: "a_new_kind" },
+        { path: 7, change: "added" },
+        { change: "removed" },
+        "metadata",
+      ]),
+      reused(null),
+      reused(undefined),
+    ]);
+    const client = testClient(fetch);
+    const create = () =>
+      client.customers
+        .create(
+          { name: "Dana", email: "a@example.com" },
+          { idempotencyKey: "k-1" },
+        )
+        .catch((caught: unknown) => caught);
+    expect(await create()).toMatchObject({
+      name: "IdempotencyError",
+      code: "idempotency_key_reused",
+      differences: [
+        { path: "items[0].quantity", change: "changed" },
+        { path: "metadata", change: "a_new_kind" },
+      ],
+    });
+    expect(await create()).toMatchObject({ differences: null });
+    expect((await create()) as { differences?: unknown }).toHaveProperty(
+      "differences",
+      undefined,
+    );
   });
 });

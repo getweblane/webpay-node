@@ -209,6 +209,9 @@ ${options.webhookSecret ? "" : `<p><form method="post" action="/sync"><button>Ch
           await rawBody(request),
           request.headers["x-webhook-signature"] as string | undefined,
           options.webhookSecret,
+          // The key's environment: an event of the other one is refused,
+          // and the local development secret works only in the sandbox.
+          { expectedEnvironment: webpay.environment },
         );
         await events.handle(event);
         return response.writeHead(204).end();

@@ -18,6 +18,7 @@ export {
 } from "./errors.ts";
 export type {
   ApiErrorObject,
+  IdempotencyDifference,
   WebhookSignatureReason,
   WebpayErrorInit,
 } from "./errors.ts";
@@ -32,8 +33,12 @@ export type {
 } from "./pagination.ts";
 export type {
   Fetch,
+  Hook,
+  HookEvents,
   LastResponse,
+  RequestEvent,
   RequestOptions,
+  ResponseEvent,
   WithLastResponse,
 } from "./transport.ts";
 export {
